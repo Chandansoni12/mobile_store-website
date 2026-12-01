@@ -1,0 +1,6 @@
+{
+  "name": "REDIAL® — Certified Second-Hand Mobile Store",
+  "description": "Interactive 3D brand carousel and certified second-hand smartphone showcase comparing first-hand retail and pre-owned prices with full specs, purchase links, and instant ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

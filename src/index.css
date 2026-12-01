@@ -1,0 +1,373 @@
+@import "tailwindcss";
+
+:root {
+  --studio: #F4F1EA;
+  --surface-warm: #EAE5DC;
+  --paper: #ffffff;
+  --ink: #111111;
+  --muted: #625E58;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --morph: cubic-bezier(0.7, 0, 0.15, 1);
+  --bar-h: 56px;
+  --receipt-w: 352px;
+  --receipt-room: 400px;
+}
+
+@media (max-width: 809px) {
+  :root {
+    --bar-h: 56px;
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--studio);
+    color: var(--ink);
+    font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  button,
+  a {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
+
+.font-cap {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  word-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display-light {
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature dashed pill control */
+.redial-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px dashed var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  word-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease), border-style 0.3s var(--ease), transform 0.2s var(--ease);
+}
+
+.redial-pill:hover,
+.redial-pill[aria-current="true"],
+.redial-pill[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-style: solid;
+}
+
+.redial-pill-vertical {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  width: 36px;
+  min-height: 0;
+  padding: 20px 0;
+}
+
+/* Triple-radial floor shadow beneath each brand monolith */
+.monolith-shadow {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: -3%;
+  height: 16%;
+  pointer-events: none;
+  filter: blur(3px);
+  background:
+    radial-gradient(ellipse 22% 20% at 50% 82%, rgba(0, 0, 0, 0.42), transparent 72%),
+    radial-gradient(ellipse 42% 32% at 50% 80%, rgba(0, 0, 0, 0.16), transparent 74%),
+    radial-gradient(ellipse 40% 55% at 34% 46%, rgba(0, 0, 0, 0.07), transparent 72%);
+}
+
+/* Torn zigzag thermal receipt mask */
+.receipt-torn {
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 calc(100% - 8px), transparent calc(100% - 8px)),
+    conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg);
+  -webkit-mask-size: 100% 100%, 16px 100%;
+  -webkit-mask-repeat: no-repeat, repeat-x;
+  -webkit-mask-position: top, bottom;
+  mask-image:
+    linear-gradient(to bottom, #000 calc(100% - 8px), transparent calc(100% - 8px)),
+    conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg);
+  mask-size: 100% 100%, 16px 100%;
+  mask-repeat: no-repeat, repeat-x;
+  mask-position: top, bottom;
+}
+
+/* Barcode pattern */
+.receipt-barcode {
+  height: 36px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #000 0 2px,
+    transparent 2px 4px,
+    #000 4px 5px,
+    transparent 5px 8px,
+    #000 8px 11px,
+    transparent 11px 12px,
+    #000 12px 13px,
+    transparent 13px 17px
+  );
+}
+
+/* Animations */
+@keyframes nameSwap {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.anim-name-swap {
+  animation: nameSwap 0.8s var(--ease) both;
+}
+
+@keyframes pieceRise {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.anim-piece-rise {
+  animation: pieceRise 0.9s var(--ease) both;
+}
+
+@keyframes lightSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-130%) skewX(-12deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(330%) skewX(-12deg);
+  }
+}
+
+.anim-light-sweep {
+  animation: lightSweep 1.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes receiptPrintDown {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes receiptPrintUp {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.anim-receipt-down {
+  animation: receiptPrintDown 1.3s steps(18, end) 0.25s both;
+}
+
+@media (max-width: 809px) {
+  .anim-receipt-down {
+    animation: receiptPrintUp 0.9s steps(14, end) 0.15s both;
+  }
+}
+
+@keyframes tallyBump {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.anim-tally-bump {
+  display: inline-block;
+  animation: tallyBump 0.5s var(--spring);
+}
+
+@keyframes pinPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.anim-pin-pop {
+  animation: pinPop 0.85s var(--spring) both;
+}
+
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.anim-toast-in {
+  animation: toastIn 0.5s var(--spring) both;
+}
+
+@keyframes pickerDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-picker-drop {
+  animation: pickerDrop 0.45s var(--ease) both;
+}
+
+/* Morph transition state for Ring <-> Grid */
+.is-morphing .ring-item {
+  transition:
+    transform 1.25s var(--morph),
+    opacity 0.8s var(--ease),
+    filter 0.8s var(--ease);
+}
+
+.is-moving .ring-item {
+  will-change: transform, opacity, filter;
+}
+
+/* Custom cursor suppression on stage when fine pointer active */
+.stage-custom-cursor {
+  cursor: none;
+}
+
+.stage-custom-cursor button {
+  cursor: none;
+}
+
+/* Subtle scrollbar for thermal receipt & drawers */
+.receipt-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.receipt-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.receipt-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 999px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
