@@ -79,11 +79,11 @@ export function shortestDelta(currentGoal: number, targetIndex: number, count: n
 export function computeStageMetrics(width: number, height: number, viewportWidth?: number): StageMetrics {
   const vw = viewportWidth ?? width;
   const mobile = vw < 810;
-  const bottomPad = mobile ? 168 : 124;
-  const topPad = mobile ? 100 : 120;
-  const modelH = Math.max(200, Math.round((height - bottomPad - 18 - topPad) / 1.12));
+  const bottomPad = mobile ? 108 : 124;
+  const topPad = mobile ? 76 : 120;
+  const frontScale = mobile ? 1.08 : 1.165;
+  const modelH = Math.max(mobile ? 200 : 200, Math.round((height - bottomPad - 16 - topPad) / frontScale));
   const bodyW = modelH * (4 / 7);
-  const frontScale = mobile ? 1.12 : 1.165;
   const dragPx = Math.max(mobile ? 90 : 120, width * 0.3);
 
   return {
@@ -112,7 +112,7 @@ export function computeRingItemLayout(
   const perspectiveFactor = mobile ? 1.1 : 0.8;
   const horizon = 0.06;
   const frontStep = 0.03;
-  const lift = 40;
+  const lift = mobile ? 10 : 40;
 
   const a = wrapAngle((index - pos) * ANGULAR_STEP);
   const R = W * radiusFactor;

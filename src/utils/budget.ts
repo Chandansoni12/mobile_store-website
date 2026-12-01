@@ -1,13 +1,16 @@
 import type { BrandId, MobileBrand, PhoneCategory, PhoneModel } from '../types/store.ts';
+import { formatMoney } from './pricing.ts';
 
 export type BudgetPriority = 'balanced' | 'savings' | 'camera' | 'flagship' | 'newest';
+export type BudgetSortKey = 'recommended' | 'price-asc' | 'price-desc' | 'savings';
 
 export interface BudgetQueryOptions {
   budget: number;
-  stretchAmount?: number; // Default +$220 above budget for stretch upgrades
+  stretchAmount?: number; // Default +₹20,000 above budget for stretch upgrades
   category?: PhoneCategory | 'all';
   brandId?: BrandId | 'all';
   priority?: BudgetPriority;
+  sortBy?: BudgetSortKey;
   maxWithin?: number;
   maxAbove?: number;
 }
@@ -73,21 +76,21 @@ function scoreModelForPriority(
 }
 
 function buildWithinNote(item: BudgetRecommendationItem): string {
-  if (item.underBy === 0) return `Exact budget fit · Saves $${item.savingsAmount} vs new`;
-  if (item.underBy <= 40) return `Top tier inside budget · $${item.underBy} to spare`;
-  return `$${item.underBy} under budget · ${item.savingsPercent}% off 1st-hand`;
+  if (item.underBy === 0) return `Exact fit · Saves ${formatMoney(item.savingsAmount)}`;
+  if (item.underBy <= 3000) return `Top pick · ${formatMoney(item.underBy)} to spare`;
+  return `${formatMoney(item.underBy)} under · ${item.savingsPercent}% off`;
 }
 
 function buildAboveNote(item: BudgetRecommendationItem): string {
   const tierLabel =
     item.model.category === 'Camera Pro'
-      ? 'Pro optics upgrade'
+      ? 'Pro optics'
       : item.model.category === 'Foldable'
-      ? 'Foldable form factor'
+      ? 'Foldable'
       : item.model.category === 'Gaming'
-      ? 'High-refresh gaming tier'
-      : 'Next-tier flagship specs';
-  return `+$${item.overBy} stretch · ${tierLabel} (still saves $${item.savingsAmount})`;
+      ? 'Gaming tier'
+      : 'Flagship step-up';
+  return `+${formatMoney(item.overBy)} stretch · ${tierLabel}`;
 }
 
 /**
@@ -98,12 +101,13 @@ export function recommendByBudget(
   brands: MobileBrand[],
   options: BudgetQueryOptions
 ): BudgetRecommendationResult {
-  const budget = Math.max(100, Math.round(options.budget));
-  const stretchAmount = options.stretchAmount ?? 240;
+  const budget = Math.max(5000, Math.round(options.budget));
+  const stretchAmount = options.stretchAmount ?? 20000;
   const stretchCeiling = budget + stretchAmount;
   const category = options.category ?? 'all';
   const brandId = options.brandId ?? 'all';
   const priority = options.priority ?? 'balanced';
+  const sortBy = options.sortBy ?? 'recommended';
   const maxWithin = options.maxWithin ?? 6;
   const maxAbove = options.maxAbove ?? 3;
 
@@ -146,15 +150,21 @@ export function recommendByBudget(
     }
   }
 
-  withinPool.sort(
-    (a, b) => scoreModelForPriority(b, budget, priority) - scoreModelForPriority(a, budget, priority)
-  );
+  withinPool.sort((a, b) => {
+    if (sortBy === 'price-asc') return a.model.secondHandPrice - b.model.secondHandPrice;
+    if (sortBy === 'price-desc') return b.model.secondHandPrice - a.model.secondHandPrice;
+    if (sortBy === 'savings') return b.savingsPercent - a.savingsPercent || b.savingsAmount - a.savingsAmount;
+    return scoreModelForPriority(b, budget, priority) - scoreModelForPriority(a, budget, priority);
+  });
 
   // For above-budget upgrades, prefer closest step-up with highest savings/value
   const effectiveAbove = abovePool.length > 0 ? abovePool : allAboveFallback;
   effectiveAbove.sort((a, b) => {
-    const scoreA = a.savingsPercent * 1.4 + a.model.firstHandPrice * 0.03 - a.overBy * 0.28;
-    const scoreB = b.savingsPercent * 1.4 + b.model.firstHandPrice * 0.03 - b.overBy * 0.28;
+    if (sortBy === 'price-asc') return a.model.secondHandPrice - b.model.secondHandPrice;
+    if (sortBy === 'price-desc') return b.model.secondHandPrice - a.model.secondHandPrice;
+    if (sortBy === 'savings') return b.savingsPercent - a.savingsPercent || b.savingsAmount - a.savingsAmount;
+    const scoreA = a.savingsPercent * 1.4 + a.model.firstHandPrice * 0.0004 - a.overBy * 0.0035;
+    const scoreB = b.savingsPercent * 1.4 + b.model.firstHandPrice * 0.0004 - b.overBy * 0.0035;
     return scoreB - scoreA;
   });
 

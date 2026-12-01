@@ -984,7 +984,7 @@ export default function App() {
         <section
           id="brands"
           aria-label="Interactive 3D flagship mobile brands showcase"
-          className="relative isolate z-0 w-full h-[100svh] min-h-[600px] max-h-[960px] overflow-hidden bg-[#F4F1EA] select-none"
+          className="relative isolate z-0 w-full h-[100svh] min-h-[580px] max-h-[960px] overflow-hidden bg-[#F4F1EA] select-none"
         >
           <h1 className="sr-only">
             REDIAL Certified Second-Hand Mobile Store. Compare first-hand retail and certified
@@ -1214,9 +1214,9 @@ export default function App() {
               </div>
             </div>
 
-            {/* Bottom Center: Quick-Preview Mobile Pills + Budget Scroll Cue */}
+            {/* Bottom Center: Quick-Preview Mobile Pills + Budget Scroll Cue (Desktop/Tablet) */}
             <div
-              className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 bottom-[74px] md:bottom-6 flex flex-col items-center gap-2 transition-opacity duration-300 ${
+              className={`pointer-events-auto hidden md:flex absolute left-1/2 -translate-x-1/2 bottom-6 flex-col items-center gap-2 transition-opacity duration-300 ${
                 viewMode === 'grid' ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`}
             >
@@ -1309,6 +1309,26 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {/* Mobile Quick E-Commerce Navigation Strip */}
+        <div className="md:hidden px-3 py-2.5 bg-[#EAE5DC]/70 border-t border-black/10 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => handleNavigateSection('catalog')}
+            className="h-9 px-3 rounded-[10px] bg-[#111111] text-white font-cap text-[10px] flex items-center justify-center gap-1.5"
+          >
+            <span>SHOP ALL {totalInventoryCount} MOBILES</span>
+            <ArrowDown className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigateSection('budget')}
+            className="h-9 px-3 rounded-[10px] bg-white border border-black/20 text-[#111111] font-cap text-[10px] flex items-center justify-center gap-1.5"
+          >
+            <span>SET BUDGET (₹)</span>
+            <ArrowDown className="w-3 h-3" />
+          </button>
+        </div>
 
         {/* SECTION 2: SMART BUDGET TRACKER & WITHIN/ABOVE-BUDGET RECOMMENDER */}
         <BudgetTrackerSection

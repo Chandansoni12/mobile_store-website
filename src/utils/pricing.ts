@@ -64,7 +64,7 @@ export function computeConfiguredPrices(
 
   const firstHandPrice = Math.round(model.firstHandPrice + (storage?.firstHandDelta ?? 0));
   const rawSecondHand = (model.secondHandPrice + (storage?.secondHandDelta ?? 0)) * grade.multiplier;
-  const secondHandPrice = Math.max(99, Math.round(rawSecondHand));
+  const secondHandPrice = Math.max(4999, Math.round(rawSecondHand));
 
   const savingsAmount = Math.max(0, firstHandPrice - secondHandPrice);
   const savingsPercent =
@@ -119,13 +119,13 @@ export function computeCartTotals(items: CartItem[]): CartTotals {
 }
 
 /**
- * Formats USD currency: whole dollars when round, otherwise two decimal places.
+ * Formats Indian Rupee (INR) currency: whole rupees when round, otherwise two decimal places.
  */
 export function formatMoney(amount: number): string {
   const isWhole = Math.abs(amount - Math.round(amount)) < 0.005;
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     minimumFractionDigits: isWhole ? 0 : 2,
     maximumFractionDigits: isWhole ? 0 : 2,
   }).format(amount);

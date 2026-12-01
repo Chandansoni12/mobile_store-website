@@ -109,19 +109,19 @@ export const BrandMonolith: React.FC<BrandMonolithProps> = ({
           />
 
           {/* Floating Architectural Header: Index + Dominant Brand Logo */}
-          <div className="relative z-10 flex flex-col items-center pt-5 px-5">
-            <div className="w-full flex items-center justify-between text-[11px] font-cap">
+          <div className="relative z-10 flex flex-col items-center pt-3 md:pt-5 px-3 md:px-5">
+            <div className="w-full flex items-center justify-between text-[9px] md:text-[11px] font-cap">
               <span className="text-black/55">{brand.code}</span>
               <span className="text-black/75">UP TO −{maxSavingsPct}%</span>
             </div>
 
             {/* Hero Brand Emblem Lockup */}
-            <div className="mt-2.5 flex flex-col items-center">
-              <div className="h-[46px] md:h-[52px] w-[124px] flex items-center justify-center text-black">
+            <div className="mt-1.5 md:mt-2.5 flex flex-col items-center">
+              <div className="h-[32px] md:h-[52px] w-[88px] md:w-[124px] flex items-center justify-center text-black">
                 <BrandLogo brandId={brand.id} className="w-full h-full" />
               </div>
               {brand.id !== 'samsung' && brand.id !== 'sony' && brand.id !== 'asus' && (
-                <div className="mt-1.5 font-display-light text-[15px] md:text-[17px] leading-none tracking-[-0.03em] text-black">
+                <div className="mt-1 md:mt-1.5 font-display-light text-[12px] md:text-[17px] leading-none tracking-[-0.03em] text-black">
                   {brand.name}
                 </div>
               )}
@@ -129,22 +129,22 @@ export const BrandMonolith: React.FC<BrandMonolithProps> = ({
           </div>
 
           {/* Floating Nested Frosted Glass Dock (20px inner radius = 32px - 12px inset) */}
-          <div className="absolute left-3 right-3 bottom-3 z-10 rounded-[20px] bg-white/90 backdrop-blur-md border border-black/10 px-3.5 py-2.5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.18)] flex items-center justify-between gap-2">
+          <div className="absolute left-2 right-2 bottom-2 md:left-3 md:right-3 md:bottom-3 z-10 rounded-[16px] md:rounded-[20px] bg-white/90 backdrop-blur-md border border-black/10 px-2.5 py-1.5 md:px-3.5 md:py-2.5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.18)] flex items-center justify-between gap-1.5 md:gap-2">
             <div className="min-w-0">
-              <div className="font-cap text-[9px] md:text-[10px] text-[#625E58] leading-tight truncate">
-                {brand.models.length} CERTIFIED {brand.models.length === 1 ? 'PHONE' : 'PHONES'}
+              <div className="font-cap text-[7.5px] md:text-[10px] text-[#625E58] leading-tight truncate">
+                {brand.models.length} PHONES
               </div>
-              <div className="font-cap text-[11px] md:text-[12px] text-[#111111] leading-tight mt-0.5 truncate">
+              <div className="font-cap text-[9.5px] md:text-[12px] text-[#111111] leading-tight mt-0.5 truncate">
                 {brand.models[0]?.shortName ?? brand.name}
               </div>
             </div>
 
             {lowestModel && (
               <div className="text-right shrink-0 tabular-nums">
-                <div className="text-[10px] text-[#625E58] line-through leading-3">
+                <div className="text-[8.5px] md:text-[10px] text-[#625E58] line-through leading-3">
                   {formatMoney(lowestModel.firstHandPrice)}
                 </div>
-                <div className="text-[15px] md:text-[16px] italic font-normal text-[#111111] leading-5">
+                <div className="text-[12px] md:text-[16px] italic font-normal text-[#111111] leading-4 md:leading-5">
                   {formatMoney(lowestModel.secondHandPrice)}
                 </div>
               </div>

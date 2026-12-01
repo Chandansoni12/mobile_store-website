@@ -7,8 +7,8 @@ import { updateMobileFull } from './adminStore.ts';
 
 test('recommendByBudget separates strictly within-budget and above-budget stretch recommendations', () => {
   const result = recommendByBudget(MOBILE_BRANDS, {
-    budget: 500,
-    stretchAmount: 250,
+    budget: 42000,
+    stretchAmount: 22000,
     priority: 'balanced',
   });
 
@@ -17,16 +17,16 @@ test('recommendByBudget separates strictly within-budget and above-budget stretc
 
   for (const item of result.withinBudget) {
     assert.ok(
-      item.model.secondHandPrice <= 500,
-      `Expected ${item.model.name} ($${item.model.secondHandPrice}) <= $500`
+      item.model.secondHandPrice <= 42000,
+      `Expected ${item.model.name} (₹${item.model.secondHandPrice}) <= ₹42,000`
     );
     assert.equal(item.overBy, 0);
   }
 
   for (const item of result.aboveBudget) {
     assert.ok(
-      item.model.secondHandPrice > 500,
-      `Expected stretch upgrade ${item.model.name} ($${item.model.secondHandPrice}) > $500`
+      item.model.secondHandPrice > 42000,
+      `Expected stretch upgrade ${item.model.name} (₹${item.model.secondHandPrice}) > ₹42,000`
     );
     assert.ok(item.overBy > 0);
     assert.ok(item.highlightNote.includes('stretch'));

@@ -7,6 +7,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { createServer as createViteServer } from 'vite';
 import { INITIAL_SEED_ORDERS, MOBILE_BRANDS, getBrandById } from './src/data/brands.ts';
 import type {
+  AdminAlert,
   BrandId,
   CartItem,
   ConditionGradeId,
@@ -180,7 +181,75 @@ function recordFailedAttempt(ip: string): void {
 let storeBrands: MobileBrand[] = structuredClone(MOBILE_BRANDS);
 let storeOrders: OrderConfirmation[] = structuredClone(INITIAL_SEED_ORDERS);
 let storeVisitors: VisitorLead[] = [];
+let storeAlerts: AdminAlert[] = [];
+let adminAlertPhone: string = (process.env.ADMIN_ALERT_PHONE ?? '').trim();
 let catalogUpdatedAt: string = new Date().toISOString();
+
+async function dispatchAdminLoginAlert(lead: VisitorLead): Promise<void> {
+  const message = `REDIAL New Login: ${lead.name} (${lead.phone}) entered on ${lead.deviceSummary} at ${lead.firstSeenAt}.`;
+  const targetPhone = adminAlertPhone;
+  let channel: AdminAlert['channel'] = 'portal';
+  let status: AdminAlert['status'] = 'queued';
+
+  const twSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const twTok = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const twFrom = process.env.TWILIO_FROM_NUMBER?.trim();
+  const webhookUrl = process.env.ADMIN_ALERT_WEBHOOK_URL?.trim();
+
+  if (targetPhone && twSid && twTok && twFrom) {
+    channel = 'sms';
+    try {
+      const form = new URLSearchParams({
+        To: targetPhone,
+        From: twFrom,
+        Body: message,
+      });
+      const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${twSid}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${Buffer.from(`${twSid}:${twTok}`).toString('base64')}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+      });
+      if (resp.ok) status = 'sent';
+    } catch {
+      // Keep alert in portal queue if Twilio request fails
+    }
+  } else if (webhookUrl) {
+    channel = 'webhook';
+    try {
+      const resp = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPhone: targetPhone,
+          visitorName: lead.name,
+          visitorPhone: lead.phone,
+          message,
+          createdAt: lead.firstSeenAt,
+        }),
+      });
+      if (resp.ok) status = 'sent';
+    } catch {
+      // Keep alert in portal queue if webhook fails
+    }
+  }
+
+  const alert: AdminAlert = {
+    id: `al-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    visitorId: lead.id,
+    visitorName: lead.name,
+    visitorPhone: lead.phone,
+    adminPhone: targetPhone,
+    channel,
+    status,
+    message,
+    createdAt: lead.firstSeenAt,
+    read: false,
+  };
+  storeAlerts = [alert, ...storeAlerts].slice(0, 100);
+}
 
 const VALID_VISITOR_SOURCES = new Set<VisitorTriggerSource>(['first-visit', 'interaction', 'order']);
 
@@ -254,8 +323,15 @@ async function startServer() {
         ? (body.source as VisitorTriggerSource)
         : 'first-visit';
 
+    const visitorId = typeof body.visitorId === 'string' ? body.visitorId : undefined;
+    const isExisting = storeVisitors.some(
+      (v) =>
+        (visitorId && v.id === visitorId) ||
+        (validated.digits.length >= 7 && v.normalizedPhone === validated.digits)
+    );
+
     const result = upsertVisitorLead(storeVisitors, {
-      visitorId: typeof body.visitorId === 'string' ? body.visitorId : undefined,
+      visitorId,
       name: validated.cleanName,
       phone: validated.cleanPhone,
       source,
@@ -270,6 +346,9 @@ async function startServer() {
     });
 
     storeVisitors = result.visitors;
+    if (!isExisting) {
+      void dispatchAdminLoginAlert(result.lead);
+    }
     res.status(201).json({
       visitor: {
         visitorId: result.lead.id,
@@ -506,6 +585,32 @@ async function startServer() {
     res.json({ visitors: storeVisitors });
   });
 
+  app.get('/api/admin/settings', requireAdmin, (_req, res) => {
+    res.json({ adminAlertPhone });
+  });
+
+  app.patch('/api/admin/settings', requireAdmin, (req, res) => {
+    const phone = typeof req.body?.adminAlertPhone === 'string' ? req.body.adminAlertPhone.trim() : '';
+    if (phone && phone.replace(/\D/g, '').length < 7) {
+      res.status(400).json({ error: 'Enter a valid admin mobile number (at least 7 digits).' });
+      return;
+    }
+    adminAlertPhone = phone.slice(0, 40);
+    res.json({ adminAlertPhone });
+  });
+
+  app.get('/api/admin/alerts', requireAdmin, (_req, res) => {
+    res.json({
+      alerts: storeAlerts,
+      unreadCount: storeAlerts.filter((a) => !a.read).length,
+    });
+  });
+
+  app.post('/api/admin/alerts/read-all', requireAdmin, (_req, res) => {
+    storeAlerts = storeAlerts.map((a) => ({ ...a, read: true }));
+    res.json({ alerts: storeAlerts, unreadCount: 0 });
+  });
+
   app.patch('/api/admin/orders/:orderNumber', requireAdmin, (req, res) => {
     const orderNumber = String(req.params.orderNumber || '');
     const status = req.body?.status as OrderStatus;
@@ -543,9 +648,9 @@ async function startServer() {
 
     if (
       !Number.isFinite(first) ||
-      first < 100 ||
+      first < 1000 ||
       !Number.isFinite(second) ||
-      second < 50 ||
+      second < 500 ||
       second > first ||
       !Number.isFinite(year) ||
       year < 2018 ||
@@ -604,8 +709,8 @@ async function startServer() {
     const second = Number(body?.secondHandPrice);
     const stock = Number(body?.inStockCount);
 
-    if (!Number.isFinite(first) || first < 99 || !Number.isFinite(second) || second < 49) {
-      res.status(400).json({ error: 'Valid 1st-hand and 2nd-hand prices are required.' });
+    if (!Number.isFinite(first) || first < 1000 || !Number.isFinite(second) || second < 500) {
+      res.status(400).json({ error: 'Valid 1st-hand and 2nd-hand prices in INR are required.' });
       return;
     }
 

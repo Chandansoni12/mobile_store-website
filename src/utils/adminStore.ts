@@ -100,21 +100,21 @@ export function addMobileToBrands(
     input.baseStorage === '512GB'
       ? [
           { capacity: '512GB', firstHandDelta: 0, secondHandDelta: 0 },
-          { capacity: '1TB', firstHandDelta: 200, secondHandDelta: 120 },
+          { capacity: '1TB', firstHandDelta: 17000, secondHandDelta: 10000 },
         ]
       : input.baseStorage === '256GB'
       ? [
           { capacity: '256GB', firstHandDelta: 0, secondHandDelta: 0 },
-          { capacity: '512GB', firstHandDelta: 150, secondHandDelta: 85 },
+          { capacity: '512GB', firstHandDelta: 12000, secondHandDelta: 7000 },
         ]
       : [
           { capacity: '128GB', firstHandDelta: 0, secondHandDelta: 0 },
-          { capacity: '256GB', firstHandDelta: 100, secondHandDelta: 60 },
-          { capacity: '512GB', firstHandDelta: 250, secondHandDelta: 135 },
+          { capacity: '256GB', firstHandDelta: 8000, secondHandDelta: 5000 },
+          { capacity: '512GB', firstHandDelta: 20000, secondHandDelta: 11000 },
         ];
 
-  const safeFirst = Math.max(99, Math.round(input.firstHandPrice));
-  const safeSecond = Math.min(safeFirst, Math.max(49, Math.round(input.secondHandPrice)));
+  const safeFirst = Math.max(1000, Math.round(input.firstHandPrice));
+  const safeSecond = Math.min(safeFirst, Math.max(500, Math.round(input.secondHandPrice)));
 
   const created: PhoneModel = {
     id,
@@ -204,8 +204,8 @@ export function updateMobileFull(
   modelId: string,
   patch: UpdateMobileInput
 ): MobileBrand[] {
-  const safeFirst = Math.max(99, Math.round(patch.firstHandPrice));
-  const safeSecond = Math.min(safeFirst, Math.max(49, Math.round(patch.secondHandPrice)));
+  const safeFirst = Math.max(1000, Math.round(patch.firstHandPrice));
+  const safeSecond = Math.min(safeFirst, Math.max(500, Math.round(patch.secondHandPrice)));
   const safeStock = Math.max(0, Math.round(patch.inStockCount));
 
   return brands.map((brand) => ({

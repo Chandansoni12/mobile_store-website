@@ -54,8 +54,8 @@ test('admin can add a mobile, update its 1st/2nd-hand pricing, and remove it', (
     name: 'iPhone 16 Pro',
     category: 'Flagship',
     releaseYear: 2024,
-    firstHandPrice: 1099,
-    secondHandPrice: 829,
+    firstHandPrice: 92999,
+    secondHandPrice: 69999,
     baseStorage: '256GB',
     inStockCount: 4,
     display: '6.3" Super Retina XDR 120Hz',
@@ -71,13 +71,13 @@ test('admin can add a mobile, update its 1st/2nd-hand pricing, and remove it', (
   assert.equal(appleAfterAdd.models[0].name, 'iPhone 16 Pro');
 
   const updatedBrands = updateMobilePricing(withAdded, created.id, {
-    firstHandPrice: 1149,
-    secondHandPrice: 799,
+    firstHandPrice: 95999,
+    secondHandPrice: 66999,
     inStockCount: 7,
   });
   const edited = updatedBrands.find((b) => b.id === 'apple')!.models[0];
-  assert.equal(edited.firstHandPrice, 1149);
-  assert.equal(edited.secondHandPrice, 799);
+  assert.equal(edited.firstHandPrice, 95999);
+  assert.equal(edited.secondHandPrice, 66999);
   assert.equal(edited.inStockCount, 7);
 
   const removedRes = removeMobileFromBrands(updatedBrands, 'apple', created.id);

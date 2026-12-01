@@ -63,9 +63,9 @@ const CatalogProductCard: React.FC<CatalogCardProps> = ({
   const prices = computeConfiguredPrices(model, cfg.storageCapacity, cfg.gradeId);
 
   return (
-    <article className="group rounded-[18px] bg-white border border-black/10 overflow-hidden flex flex-col shadow-[0_10px_24px_-20px_rgba(17,17,17,0.2)] hover:shadow-[0_18px_36px_-22px_rgba(17,17,17,0.24)] hover:border-black/20 transition-all duration-300">
+    <article className="group rounded-[14px] sm:rounded-[18px] bg-white border border-black/10 overflow-hidden flex flex-col shadow-[0_8px_20px_-18px_rgba(17,17,17,0.2)] hover:shadow-[0_18px_36px_-22px_rgba(17,17,17,0.24)] hover:border-black/25 transition-all duration-300">
       {/* Studio Phone Stage with 3-Image Verification Switcher */}
-      <div className="relative w-full aspect-[16/10] bg-[#EAE5DC] overflow-hidden">
+      <div className="relative w-full h-[126px] sm:h-[160px] bg-[#EAE5DC] overflow-hidden">
         <button
           type="button"
           onClick={onInspect}
@@ -88,22 +88,22 @@ const CatalogProductCard: React.FC<CatalogCardProps> = ({
         </button>
 
         {/* Top Floating Brand Emblem & Savings Percentage */}
-        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
-          <div className="w-7 h-7 rounded-full bg-white/92 backdrop-blur-md border border-black/10 p-1.5 flex items-center justify-center text-[#111111]">
+        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 pointer-events-none">
+          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/92 backdrop-blur-md border border-black/10 p-1 sm:p-1.5 flex items-center justify-center text-[#111111]">
             <BrandLogo brandId={brand.id} className="w-full h-full" />
           </div>
-          <span className="font-cap text-[9px] bg-white/92 backdrop-blur-md text-[#111111] px-2 py-0.5 rounded-full border border-black/10 tabular-nums">
-            SAVE {prices.savingsPercent}%
+          <span className="font-cap text-[8px] sm:text-[9px] bg-[#111111] text-white px-1.5 sm:px-2 py-0.5 rounded-full tabular-nums">
+            −{prices.savingsPercent}%
           </span>
         </div>
 
         {/* Bottom Interactive 3-Photo Verification Strip */}
-        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1.5">
-          <span className="font-cap text-[8.5px] bg-white/92 backdrop-blur-md text-[#111111] px-2 py-0.5 rounded-full border border-black/10 truncate max-w-[135px]">
+        <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1">
+          <span className="hidden sm:inline-block font-cap text-[8px] bg-white/92 backdrop-blur-md text-[#111111] px-2 py-0.5 rounded-full border border-black/10 truncate max-w-[125px]">
             0{photoIdx + 1}/0{gallery.length} · {activePhoto.label}
           </span>
 
-          <div className="flex items-center gap-1 bg-white/92 backdrop-blur-md p-0.5 rounded-full border border-black/10">
+          <div className="ml-auto flex items-center gap-1 bg-white/92 backdrop-blur-md p-0.5 rounded-full border border-black/10">
             {gallery.map((img, idx) => (
               <button
                 key={`${model.id}-cimg-${idx}`}
@@ -114,7 +114,7 @@ const CatalogProductCard: React.FC<CatalogCardProps> = ({
                 }}
                 aria-label={`Verify image ${idx + 1} (${img.label}) for ${model.name}`}
                 aria-pressed={photoIdx === idx}
-                className={`w-5 h-5 rounded-full overflow-hidden p-0 border transition-all ${
+                className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full overflow-hidden p-0 border transition-all ${
                   photoIdx === idx
                     ? 'border-[#111111] ring-1 ring-[#111111] scale-105'
                     : 'border-black/15 opacity-70 hover:opacity-100'
@@ -136,49 +136,56 @@ const CatalogProductCard: React.FC<CatalogCardProps> = ({
         </div>
       </div>
 
-      {/* Product Details & 1st-Hand vs 2nd-Hand Price Matrix */}
-      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+      {/* E-Commerce Product Details & Real (1st-Hand) vs 2nd-Hand Price */}
+      <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
         <div>
-          <div className="font-cap text-[9px] text-[#625E58] truncate">
-            {brand.name} · {model.category.toUpperCase()} · {model.releaseYear} · {model.inStockCount} LEFT
+          <div className="flex items-center justify-between gap-1 font-cap text-[8px] sm:text-[9px] text-[#625E58] truncate">
+            <span className="truncate">
+              {brand.name} · {model.releaseYear}
+            </span>
+            <span className="shrink-0 text-[#111111]">{model.inStockCount} LEFT</span>
           </div>
 
-          <div className="flex items-start justify-between gap-2 mt-0.5">
-            <h3 className="font-display-light text-[18px] leading-snug text-[#111111] m-0 truncate">
+          <button
+            type="button"
+            onClick={onInspect}
+            className="w-full text-left bg-transparent border-0 p-0 mt-0.5"
+          >
+            <h3 className="font-medium sm:font-display-light text-[13px] sm:text-[17px] leading-snug text-[#111111] m-0 truncate">
               {model.name}
             </h3>
-          </div>
+          </button>
 
-          <p className="text-[11px] text-[#625E58] m-0 mt-1 truncate">
-            {model.specs.processor} · {cfg.storageCapacity} · {model.specs.batteryHealth.split(' ')[0]} Batt
+          <p className="text-[10px] sm:text-[11px] text-[#625E58] m-0 mt-0.5 truncate">
+            {cfg.storageCapacity} · {model.specs.batteryHealth.split(' ')[0]} Batt
+            <span className="hidden sm:inline"> · {model.specs.processor}</span>
           </p>
 
-          {/* 1st-Hand vs 2nd-Hand Price Row */}
-          <div className="mt-2.5 pt-2.5 border-t border-dashed border-black/20 flex items-end justify-between gap-2 tabular-nums">
-            <div>
-              <div className="font-cap text-[8.5px] text-[#625E58]">1ST-HAND</div>
-              <div className="text-[12.5px] text-[#625E58] line-through leading-4 mt-0.5">
-                {formatMoney(prices.firstHandPrice)}
-              </div>
-            </div>
-
-            <div className="text-right">
-              <div className="font-cap text-[8.5px] text-[#111111]">
-                REDIAL (−{formatMoney(prices.savingsAmount)})
-              </div>
-              <div className="font-display-light italic text-[22px] leading-none text-[#111111] mt-0.5">
+          {/* Real 1st-Hand MRP vs 2nd-Hand Redial Price */}
+          <div className="mt-2 pt-2 border-t border-dashed border-black/15 tabular-nums">
+            <div className="flex items-baseline justify-between gap-1 flex-wrap">
+              <span className="font-semibold sm:font-display-light sm:italic text-[15px] sm:text-[20px] leading-none text-[#111111]">
                 {formatMoney(prices.secondHandPrice)}
-              </div>
+              </span>
+              <span className="text-[10px] sm:text-[11.5px] text-[#625E58] line-through leading-none">
+                {formatMoney(prices.firstHandPrice)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-1 mt-1 text-[8.5px] sm:text-[9.5px]">
+              <span className="text-emerald-800 font-medium truncate">
+                Save {formatMoney(prices.savingsAmount)}
+              </span>
+              <span className="hidden sm:inline font-cap text-[#625E58]">MRP VS 2ND-HAND</span>
             </div>
           </div>
         </div>
 
-        {/* Direct Storefront Actions */}
-        <div className="grid grid-cols-[auto_1fr_1fr] gap-1.5 pt-0.5">
+        {/* E-Commerce Actions: 2 compact buttons on mobile, 3 on desktop */}
+        <div className="grid grid-cols-2 sm:grid-cols-[auto_1fr_1fr] gap-1.5 pt-0.5">
           <button
             type="button"
             onClick={onInspect}
-            className="h-[34px] px-2.5 rounded-[9px] border border-black/15 bg-[#F4F1EA] text-[#111111] font-cap text-[9.5px] hover:border-black transition-colors inline-flex items-center justify-center gap-1"
+            className="hidden sm:inline-flex h-[34px] px-2.5 rounded-[9px] border border-black/15 bg-[#F4F1EA] text-[#111111] font-cap text-[9.5px] hover:border-black transition-colors items-center justify-center gap-1"
             aria-label={`View specs and purchase link for ${model.name}`}
           >
             <span>SPECS</span>
@@ -188,21 +195,21 @@ const CatalogProductCard: React.FC<CatalogCardProps> = ({
           <button
             type="button"
             onClick={onAdd}
-            className={`h-[34px] px-2 rounded-[9px] font-cap text-[9.5px] border transition-colors ${
+            className={`h-[30px] sm:h-[34px] px-1.5 sm:px-2 rounded-[8px] sm:rounded-[9px] font-cap text-[9px] sm:text-[9.5px] border transition-colors ${
               inBag
                 ? 'bg-[#EAE5DC] text-[#111111] border-[#111111]'
                 : 'bg-white text-[#111111] border-dashed border-black/50 hover:bg-[#111111] hover:text-white hover:border-solid hover:border-[#111111]'
             }`}
           >
-            {inBag ? 'IN BAG +' : 'ADD TO BAG'}
+            {inBag ? 'IN BAG +' : '+ BAG'}
           </button>
 
           <button
             type="button"
             onClick={onOrder}
-            className="h-[34px] px-2 rounded-[9px] bg-[#111111] text-white font-cap text-[9.5px] hover:bg-black/85 transition-colors"
+            className="h-[30px] sm:h-[34px] px-1.5 sm:px-2 rounded-[8px] sm:rounded-[9px] bg-[#111111] text-white font-cap text-[9px] sm:text-[9.5px] hover:bg-black/85 transition-colors"
           >
-            ORDER NOW
+            BUY NOW
           </button>
         </div>
       </div>
@@ -276,43 +283,43 @@ export const StorefrontCatalog: React.FC<StorefrontCatalogProps> = ({
         aria-label="Certified second-hand mobile catalog"
         className="w-full bg-[#F4F1EA] border-t border-black/10 scroll-mt-[var(--bar-h)]"
       >
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-14 md:py-20">
+        <div className="max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-10 py-8 sm:py-14 md:py-18">
           {/* Editorial Section Header */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-dashed border-black/25">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-6 pb-5 sm:pb-8 border-b border-dashed border-black/25">
             <div>
-              <div className="font-cap text-[11px] text-[#625E58]">
-                DIRECT STOREFRONT · {totalInventoryCount} CERTIFIED PRE-OWNED MOBILES · UPDATED {formattedUpdated.toUpperCase()}
+              <div className="font-cap text-[10px] sm:text-[11px] text-[#625E58]">
+                E-COMMERCE CATALOG · {totalInventoryCount} CERTIFIED MOBILES · INR (₹)
               </div>
-              <h2 className="font-display-light text-[34px] sm:text-[46px] lg:text-[54px] leading-[1.02] text-[#111111] mt-2 m-0">
+              <h2 className="font-display-light text-[26px] sm:text-[42px] lg:text-[50px] leading-[1.04] text-[#111111] mt-1.5 m-0">
                 SHOP ALL <span className="italic">CERTIFIED</span> MOBILES
               </h2>
             </div>
 
-            <p className="text-[14px] sm:text-[15px] text-[#625E58] max-w-[440px] m-0 leading-relaxed">
-              Inspect 3 verified condition photos on every card, compare 1st-hand retail MSRP vs
-              2nd-hand Redial pricing, and order directly with insured courier delivery.
+            <p className="hidden sm:block text-[14px] text-[#625E58] max-w-[440px] m-0 leading-relaxed">
+              Compare real 1st-hand retail MRP vs certified 2nd-hand pricing in Indian Rupees, verify
+              3 photos per device, and order with insured courier delivery.
             </p>
           </div>
 
-          {/* Brand Filter Bar */}
-          <div className="pt-6 space-y-4">
+          {/* Brand Filter Bar (Horizontal scroll on mobile, wrapped on desktop) */}
+          <div className="pt-4 sm:pt-6 space-y-2.5 sm:space-y-4">
             <div
               role="tablist"
               aria-label="Filter catalog by mobile brand"
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={selectedBrand === 'all'}
                 onClick={() => setSelectedBrand('all')}
-                className={`min-h-[36px] px-4 rounded-full font-cap text-[11px] border transition-colors ${
+                className={`min-h-[32px] sm:min-h-[36px] px-3 sm:px-4 rounded-full font-cap text-[10px] sm:text-[11px] border whitespace-nowrap shrink-0 transition-colors ${
                   selectedBrand === 'all'
                     ? 'bg-[#111111] text-white border-[#111111]'
                     : 'bg-white text-[#111111] border-dashed border-black/30 hover:border-solid hover:border-black'
                 }`}
               >
-                ALL BRANDS ({totalInventoryCount})
+                ALL ({totalInventoryCount})
               </button>
               {brands.map((brand) => {
                 const active = selectedBrand === brand.id;
@@ -323,7 +330,7 @@ export const StorefrontCatalog: React.FC<StorefrontCatalogProps> = ({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setSelectedBrand(brand.id)}
-                    className={`min-h-[36px] px-3.5 rounded-full font-cap text-[11px] border transition-colors ${
+                    className={`min-h-[32px] sm:min-h-[36px] px-3 sm:px-3.5 rounded-full font-cap text-[10px] sm:text-[11px] border whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-[#111111] text-white border-[#111111]'
                         : 'bg-white text-[#111111] border-dashed border-black/30 hover:border-solid hover:border-black'
@@ -335,9 +342,9 @@ export const StorefrontCatalog: React.FC<StorefrontCatalogProps> = ({
               })}
             </div>
 
-            {/* Secondary Controls: Category Filters + Search + Sort */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-1.5">
+            {/* Secondary Controls: Category Filters + Compact 1-Row Search & Sort */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pt-0.5">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 {CATEGORIES.map((cat) => {
                   const active = selectedCategory === cat;
                   return (
@@ -346,7 +353,7 @@ export const StorefrontCatalog: React.FC<StorefrontCatalogProps> = ({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`h-[32px] px-3 rounded-[10px] font-cap text-[11px] border transition-colors ${
+                      className={`h-[28px] sm:h-[32px] px-2.5 sm:px-3 rounded-[8px] sm:rounded-[10px] font-cap text-[9.5px] sm:text-[11px] border whitespace-nowrap shrink-0 transition-colors ${
                         active
                           ? 'bg-[#111111] text-white border-[#111111]'
                           : 'bg-[#EAE5DC]/75 text-[#625E58] border-transparent hover:text-[#111111] hover:border-black/20'
@@ -358,37 +365,37 @@ export const StorefrontCatalog: React.FC<StorefrontCatalogProps> = ({
                 })}
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <div className="relative flex-1 sm:w-[260px]">
+              <div className="grid grid-cols-[1fr_auto] sm:flex items-center gap-2">
+                <div className="relative min-w-0 sm:w-[240px]">
                   <Search
-                    className="w-4 h-4 text-[#625E58] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#625E58] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search model, brand, or chip..."
+                    placeholder="Search model, brand..."
                     aria-label="Search mobiles by brand, model, or chip"
-                    className="w-full h-[38px] pl-10 pr-3.5 rounded-full bg-white border border-black/15 text-[13px] text-[#111111] placeholder:text-[#625E58]/70 focus:border-[#111111]"
+                    className="w-full h-[34px] sm:h-[38px] pl-8 sm:pl-10 pr-3 rounded-full bg-white border border-black/15 text-[12px] sm:text-[13px] text-[#111111] placeholder:text-[#625E58]/70 focus:border-[#111111]"
                   />
                 </div>
 
-                <div className="relative flex items-center">
+                <div className="relative flex items-center shrink-0">
                   <SlidersHorizontal
-                    className="w-3.5 h-3.5 text-[#625E58] absolute left-3.5 pointer-events-none"
+                    className="w-3.5 h-3.5 text-[#625E58] absolute left-3 pointer-events-none"
                     aria-hidden="true"
                   />
                   <select
                     aria-label="Sort catalog"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as CatalogSortKey)}
-                    className="h-[38px] pl-9 pr-4 rounded-full bg-white border border-black/15 font-cap text-[11px] text-[#111111] cursor-pointer"
+                    className="h-[34px] sm:h-[38px] pl-8 pr-3 rounded-full bg-white border border-black/15 font-cap text-[10px] sm:text-[11px] text-[#111111] cursor-pointer"
                   >
-                    <option value="savings">SORT: BIGGEST SAVINGS</option>
-                    <option value="price-asc">SORT: PRICE LOW TO HIGH</option>
-                    <option value="price-desc">SORT: PRICE HIGH TO LOW</option>
-                    <option value="newest">SORT: NEWEST RELEASE</option>
+                    <option value="savings">SORT: SAVINGS</option>
+                    <option value="price-asc">PRICE: LOW → HIGH</option>
+                    <option value="price-desc">PRICE: HIGH → LOW</option>
+                    <option value="newest">NEWEST FIRST</option>
                   </select>
                 </div>
               </div>
@@ -437,7 +444,7 @@ export const StorefrontCatalog: React.FC<StorefrontCatalogProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 mt-5">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 mt-4 sm:mt-5">
               {filteredEntries.map(({ brand, model }) => {
                 const cfg = getModelConfig(model);
                 return (

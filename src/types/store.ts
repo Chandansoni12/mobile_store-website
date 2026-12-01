@@ -189,3 +189,16 @@ export interface VisitorLead {
   interactionsCount: number;
   orderCount: number;
 }
+
+export interface AdminAlert {
+  id: string;
+  visitorId: string;
+  visitorName: string;
+  visitorPhone: string;
+  adminPhone: string;
+  channel: 'sms' | 'webhook' | 'portal';
+  status: 'sent' | 'queued';
+  message: string;
+  createdAt: string;
+  read: boolean;
+}

@@ -85,3 +85,11 @@ test('code mark SVG path is deterministic and non-empty', () => {
   assert.equal(p1, p2);
   assert.ok(p1.length > 500);
 });
+
+test('mobile hero ring keeps front monolith cleanly below the 56px top bar and above the bottom dock', () => {
+  const mobileMetrics = computeStageMetrics(390, 700, 390);
+  const front = computeRingItemLayout(0, 0, mobileMetrics);
+  const cardTop = front.y - mobileMetrics.modelH * front.scale;
+  assert.ok(cardTop >= 60, `Expected cardTop (${cardTop}) >= 60px so header never clips it`);
+  assert.ok(front.y <= 600, `Expected cardBottom (${front.y}) <= 600px above bottom dock`);
+});

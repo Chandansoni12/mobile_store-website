@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Bell,
   Check,
   Edit3,
   Image as ImageIcon,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { STUDIO_IMAGE_PRESETS } from '../data/brands';
 import {
+  AdminAlert,
   BrandId,
   MobileBrand,
   NewMobileInput,
@@ -96,8 +98,8 @@ const INITIAL_NEW_MOBILE: NewMobileFormState = {
   name: '',
   category: 'Flagship',
   releaseYear: '2024',
-  firstHandPrice: '1099',
-  secondHandPrice: '749',
+  firstHandPrice: '92999',
+  secondHandPrice: '62999',
   baseStorage: '256GB',
   inStockCount: '5',
   display: '6.3" LTPO OLED · 120Hz',
@@ -164,10 +166,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [confirmPasswordInput, setConfirmPasswordInput] = useState<string>('');
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Admin dashboard state (orders & visitors loaded ONLY after server auth succeeds)
+  // Admin dashboard state (orders, visitors & login alerts loaded ONLY after server auth succeeds)
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
   const [orders, setOrders] = useState<OrderConfirmation[]>([]);
   const [visitors, setVisitors] = useState<VisitorLead[]>([]);
+  const [alerts, setAlerts] = useState<AdminAlert[]>([]);
+  const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
+  const [adminAlertPhone, setAdminAlertPhone] = useState<string>('');
+  const [alertPhoneDraft, setAlertPhoneDraft] = useState<string>('');
   const [orderQuery, setOrderQuery] = useState('');
   const [visitorQuery, setVisitorQuery] = useState('');
   const [invBrandFilter, setInvBrandFilter] = useState<BrandId | 'all'>('all');
@@ -199,14 +205,18 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const fetchProtectedOrders = useCallback(
     async (tokenOverride?: string) => {
       const headers = authHeaders(tokenOverride);
-      const [ordersRes, visitorsRes] = await Promise.all([
+      const [ordersRes, visitorsRes, alertsRes, settingsRes] = await Promise.all([
         fetch('/api/admin/orders', { headers }),
         fetch('/api/admin/visitors', { headers }),
+        fetch('/api/admin/alerts', { headers }),
+        fetch('/api/admin/settings', { headers }),
       ]);
       if (ordersRes.status === 401 || visitorsRes.status === 401) {
         setAuthToken(null);
         setOrders([]);
         setVisitors([]);
+        setAlerts([]);
+        setUnreadAlerts(0);
         return;
       }
       if (ordersRes.ok) {
@@ -217,9 +227,53 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         const data = (await visitorsRes.json()) as { visitors: VisitorLead[] };
         setVisitors(data.visitors ?? []);
       }
+      if (alertsRes.ok) {
+        const data = (await alertsRes.json()) as { alerts: AdminAlert[]; unreadCount: number };
+        setAlerts(data.alerts ?? []);
+        setUnreadAlerts(data.unreadCount ?? 0);
+      }
+      if (settingsRes.ok) {
+        const data = (await settingsRes.json()) as { adminAlertPhone?: string };
+        const nextPhone = data.adminAlertPhone ?? '';
+        setAdminAlertPhone(nextPhone);
+        setAlertPhoneDraft((prev) => (prev === '' ? nextPhone : prev));
+      }
     },
     [authHeaders]
   );
+
+  // Live 5s polling for new visitor login alerts while Admin Portal is unlocked
+  useEffect(() => {
+    if (!open || !authToken) return;
+    const id = window.setInterval(async () => {
+      try {
+        const headers = authHeaders();
+        const [visRes, alRes] = await Promise.all([
+          fetch('/api/admin/visitors', { headers }),
+          fetch('/api/admin/alerts', { headers }),
+        ]);
+        if (visRes.ok) {
+          const data = (await visRes.json()) as { visitors: VisitorLead[] };
+          setVisitors(data.visitors ?? []);
+        }
+        if (alRes.ok) {
+          const data = (await alRes.json()) as { alerts: AdminAlert[]; unreadCount: number };
+          setAlerts(data.alerts ?? []);
+          setUnreadAlerts((prev) => {
+            if ((data.unreadCount ?? 0) > prev && data.alerts?.[0]) {
+              onShowToast(
+                `NEW LOGIN ALERT: ${data.alerts[0].visitorName} (${data.alerts[0].visitorPhone})`
+              );
+            }
+            return data.unreadCount ?? 0;
+          });
+        }
+      } catch {
+        // Ignore transient poll failure
+      }
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [open, authToken, authHeaders, onShowToast]);
 
   // Check server auth status whenever portal opens
   useEffect(() => {
@@ -310,6 +364,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     setAuthToken(null);
     setOrders([]);
     setVisitors([]);
+    setAlerts([]);
+    setUnreadAlerts(0);
     setEditModal(null);
     onShowToast('ADMIN PORTAL LOCKED.');
   };
@@ -611,6 +667,42 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     }
   };
 
+  const handleSaveAlertPhone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch('/api/admin/settings', {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ adminAlertPhone: alertPhoneDraft }),
+    });
+    if (res.status === 401) {
+      setAuthToken(null);
+      return;
+    }
+    const data = (await res.json()) as { adminAlertPhone?: string; error?: string };
+    if (!res.ok) {
+      onShowToast(data.error ?? 'COULD NOT SAVE ADMIN MOBILE NUMBER.');
+      return;
+    }
+    setAdminAlertPhone(data.adminAlertPhone ?? '');
+    onShowToast(
+      data.adminAlertPhone
+        ? `LOGIN ALERTS SET TO ${data.adminAlertPhone}`
+        : 'ADMIN ALERT NUMBER CLEARED.'
+    );
+  };
+
+  const handleMarkAlertsRead = async () => {
+    const res = await fetch('/api/admin/alerts/read-all', {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { alerts: AdminAlert[]; unreadCount: number };
+      setAlerts(data.alerts ?? []);
+      setUnreadAlerts(0);
+    }
+  };
+
   const handleResetDemo = async () => {
     const res = await fetch('/api/admin/reset', {
       method: 'POST',
@@ -888,6 +980,11 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>VISITOR CONTACTS ({visitors.length})</span>
+                    {unreadAlerts > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] leading-none">
+                        {unreadAlerts} NEW
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -1030,9 +1127,113 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                 </div>
               )}
 
-              {/* TAB 2: VISITOR CONTACTS & DEVICE LEADS */}
+              {/* TAB 2: VISITOR CONTACTS & ADMIN MOBILE LOGIN ALERTS */}
               {activeTab === 'visitors' && (
-                <div className="p-5 sm:p-6 space-y-4">
+                <div className="p-5 sm:p-6 space-y-5">
+                  {/* Admin Mobile Number Configuration for New-Login Notifications */}
+                  <form
+                    onSubmit={handleSaveAlertPhone}
+                    className="rounded-[18px] bg-[#FAF8F4] border border-black/15 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2 font-cap text-[10px] text-[#111111]">
+                        <Bell className="w-3.5 h-3.5" />
+                        <span>ADMIN MOBILE NUMBER FOR NEW-LOGIN NOTIFICATIONS</span>
+                      </div>
+                      <p className="text-[12px] text-[#625E58] m-0">
+                        {adminAlertPhone
+                          ? `Active alert number: ${adminAlertPhone} — new visitor logins trigger instant alerts and 1-tap WhatsApp/SMS dispatch.`
+                          : 'Enter your admin mobile number to receive new-login notifications whenever a customer enters their details.'}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <input
+                        type="tel"
+                        value={alertPhoneDraft}
+                        onChange={(e) => setAlertPhoneDraft(e.target.value)}
+                        placeholder="+91 98765 43210"
+                        aria-label="Admin mobile number for new-login notifications"
+                        className="h-[36px] w-[180px] sm:w-[210px] px-3 rounded-full bg-white border border-black/20 text-[13px] text-[#111111] tabular-nums"
+                      />
+                      <button
+                        type="submit"
+                        className="h-[36px] px-4 rounded-full bg-[#111111] text-white font-cap text-[10px] hover:bg-black/85 transition-colors shrink-0"
+                      >
+                        SAVE NUMBER
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Live New-Login Notification Queue */}
+                  {alerts.length > 0 && (
+                    <div className="rounded-[18px] bg-white border border-black/15 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-cap text-[10px] text-[#111111]">
+                          <Bell className="w-3.5 h-3.5" />
+                          <span>
+                            NEW-LOGIN ALERTS ({unreadAlerts} UNREAD · {alerts.length} TOTAL)
+                          </span>
+                        </div>
+                        {unreadAlerts > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleMarkAlertsRead}
+                            className="font-cap text-[10px] text-[#111111] underline bg-transparent border-0 p-0"
+                          >
+                            MARK ALL READ
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 max-h-[190px] overflow-y-auto receipt-scroll pr-1">
+                        {alerts.slice(0, 8).map((al) => {
+                          const targetDigits = (al.adminPhone || adminAlertPhone).replace(/\D/g, '');
+                          const waHref = targetDigits
+                            ? `https://wa.me/${targetDigits}?text=${encodeURIComponent(al.message)}`
+                            : `https://wa.me/?text=${encodeURIComponent(al.message)}`;
+                          const smsTarget = al.adminPhone || adminAlertPhone;
+                          const smsHref = `sms:${smsTarget}?body=${encodeURIComponent(al.message)}`;
+
+                          return (
+                            <div
+                              key={al.id}
+                              className={`rounded-[12px] p-2.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] ${
+                                al.read
+                                  ? 'bg-[#FAF8F4]/60 border-black/10 text-[#625E58]'
+                                  : 'bg-[#F4F1EA] border-black/30 text-[#111111]'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <span className="font-medium">{al.visitorName}</span> ({al.visitorPhone}) ·{' '}
+                                <span className="text-[11px]">{al.createdAt}</span>
+                                <span className="ml-2 font-cap text-[9px] px-1.5 py-0.5 rounded bg-white border border-black/15">
+                                  {al.status === 'sent' ? `SENT (${al.channel.toUpperCase()})` : 'READY'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <a
+                                  href={waHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="h-7 px-2.5 rounded-full bg-[#111111] text-white font-cap text-[9px] inline-flex items-center no-underline hover:bg-black/85"
+                                >
+                                  WHATSAPP ADMIN
+                                </a>
+                                <a
+                                  href={smsHref}
+                                  className="h-7 px-2.5 rounded-full bg-white border border-black/25 text-[#111111] font-cap text-[9px] inline-flex items-center no-underline hover:border-black"
+                                >
+                                  SMS ADMIN
+                                </a>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="font-display-light text-[22px] leading-none text-[#111111] m-0">
@@ -1235,7 +1436,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
                       <div>
                         <label htmlFor="portal-p1" className="block font-cap text-[10px] text-[#625E58] mb-1">
-                          1ST-HAND RETAIL ($) *
+                          1ST-HAND RETAIL (₹) *
                         </label>
                         <input
                           id="portal-p1"
@@ -1248,7 +1449,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
                       <div>
                         <label htmlFor="portal-p2" className="block font-cap text-[10px] text-[#625E58] mb-1">
-                          2ND-HAND PRICE ($) *
+                          2ND-HAND PRICE (₹) *
                         </label>
                         <input
                           id="portal-p2"
@@ -1483,8 +1684,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                         <thead>
                           <tr className="bg-[#FAF8F4] border-b border-black/10 font-cap text-[10px] text-[#625E58]">
                             <th className="py-2.5 px-4 font-normal">MOBILE &amp; PHOTOS</th>
-                            <th className="py-2.5 px-3 font-normal">1ST-HAND ($)</th>
-                            <th className="py-2.5 px-3 font-normal">2ND-HAND ($)</th>
+                            <th className="py-2.5 px-3 font-normal">1ST-HAND (₹)</th>
+                            <th className="py-2.5 px-3 font-normal">2ND-HAND (₹)</th>
                             <th className="py-2.5 px-3 font-normal">STOCK</th>
                             <th className="py-2.5 px-4 font-normal text-right">ACTIONS</th>
                           </tr>
@@ -1689,7 +1890,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block font-cap text-[10px] text-[#625E58] mb-1">1ST-HAND ($)</label>
+                    <label className="block font-cap text-[10px] text-[#625E58] mb-1">1ST-HAND (₹)</label>
                     <input
                       type="number"
                       value={editModal.firstHandPrice}
@@ -1698,7 +1899,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block font-cap text-[10px] text-[#625E58] mb-1">2ND-HAND ($)</label>
+                    <label className="block font-cap text-[10px] text-[#625E58] mb-1">2ND-HAND (₹)</label>
                     <input
                       type="number"
                       value={editModal.secondHandPrice}
