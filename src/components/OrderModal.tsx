@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Minus, Plus, Trash2, X } from 'lucide-react';
 import { CartItem, OrderConfirmation, OrderFormState, VisitorProfile } from '../types/store';
+import { getDemoOrders, recordDemoVisitor, saveDemoOrders } from '../utils/demoStorage';
 import {
   buildPurchaseLink,
   computeCartTotals,
@@ -109,7 +110,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
       setConfirmation(data.order);
       onOrderComplete(data.order, mode === 'express');
     } catch {
-      // Fallback local confirmation only if server unreachable
+      // Fallback local confirmation when backend server is unreachable (e.g. static demo deploy)
       const order: OrderConfirmation = {
         orderNumber: generateOrderNumber(),
         createdAt: new Intl.DateTimeFormat('en-US', {
@@ -125,6 +126,15 @@ export const OrderModal: React.FC<OrderModalProps> = ({
         totalSavings: totals.totalSavingsVsNew,
         customer: { ...form },
       };
+      saveDemoOrders([order, ...getDemoOrders()]);
+      recordDemoVisitor({
+        visitorId: visitorProfile?.visitorId,
+        name: order.customer.fullName,
+        phone: order.customer.phone,
+        source: 'order',
+        action: `Ordered ${order.orderNumber}`,
+        isOrder: true,
+      });
       setConfirmation(order);
       onOrderComplete(order, mode === 'express');
     } finally {

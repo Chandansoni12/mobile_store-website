@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Phone, ShieldCheck, User, X } from 'lucide-react';
 import type { VisitorProfile, VisitorTriggerSource } from '../types/store';
+import { recordDemoVisitor } from '../utils/demoStorage';
 import { validateVisitorInput } from '../utils/visitorStore';
 
 interface VisitorCheckInModalProps {
@@ -63,17 +64,39 @@ export const VisitorCheckInModal: React.FC<VisitorCheckInModalProps> = ({
       });
       const data = (await res.json()) as { visitor?: VisitorProfile; error?: string };
       if (!res.ok || !data.visitor) {
+        if (res.status >= 500 || res.status === 404) {
+          const demoLead = recordDemoVisitor({
+            visitorId: fallbackId,
+            name: validated.cleanName,
+            phone: validated.cleanPhone,
+            source,
+            action: promptActionLabel || 'Opened REDIAL website on device',
+          });
+          onComplete({
+            visitorId: demoLead.id,
+            name: demoLead.name,
+            phone: demoLead.phone,
+            registeredAt: demoLead.firstSeenAt,
+          });
+          return;
+        }
         setError(data.error ?? 'Could not save your details. Please check and try again.');
         return;
       }
       onComplete(data.visitor);
     } catch {
-      // Allow smooth continuation offline while still storing locally
-      onComplete({
+      const demoLead = recordDemoVisitor({
         visitorId: fallbackId,
         name: validated.cleanName,
         phone: validated.cleanPhone,
-        registeredAt: new Date().toLocaleString(),
+        source,
+        action: promptActionLabel || 'Opened REDIAL website on device',
+      });
+      onComplete({
+        visitorId: demoLead.id,
+        name: demoLead.name,
+        phone: demoLead.phone,
+        registeredAt: demoLead.firstSeenAt,
       });
     } finally {
       setSubmitting(false);

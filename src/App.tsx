@@ -38,6 +38,7 @@ import { OrderModal } from './components/OrderModal';
 import { PublicSectionId, StatusBar } from './components/StatusBar';
 import { StorefrontCatalog } from './components/StorefrontCatalog';
 import { VisitorCheckInModal } from './components/VisitorCheckInModal';
+import { recordDemoVisitor } from './utils/demoStorage';
 
 const VISITOR_STORAGE_KEY = 'redial_visitor_profile_v1';
 
@@ -231,6 +232,13 @@ export default function App() {
     (action: string, profileOverride?: VisitorProfile | null) => {
       const profile = profileOverride ?? visitorProfile;
       if (!profile) return;
+      recordDemoVisitor({
+        visitorId: profile.visitorId,
+        name: profile.name,
+        phone: profile.phone,
+        source: 'interaction',
+        action,
+      });
       fetch('/api/visitors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -299,6 +307,13 @@ export default function App() {
 
     const existing = loadStoredVisitorProfile();
     if (existing) {
+      recordDemoVisitor({
+        visitorId: existing.visitorId,
+        name: existing.name,
+        phone: existing.phone,
+        source: 'first-visit',
+        action: 'Opened REDIAL website on device',
+      });
       fetch('/api/visitors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -33,6 +33,23 @@ import {
   UpdateMobileInput,
   VisitorLead,
 } from '../types/store';
+import {
+  addMobileToBrands,
+  removeMobileFromBrands,
+  updateMobileFull,
+  updateOrderStatus,
+} from '../utils/adminStore';
+import {
+  getDemoAdminPhone,
+  getDemoAlerts,
+  getDemoOrders,
+  getDemoVisitors,
+  resetDemoData,
+  saveDemoAdminPhone,
+  saveDemoAlerts,
+  saveDemoOrders,
+  saveDemoVisitors,
+} from '../utils/demoStorage';
 import { getPhoneGallery, isSafeImageUrl } from '../utils/gallery';
 import { formatMoney } from '../utils/pricing';
 
@@ -112,6 +129,7 @@ const INITIAL_NEW_MOBILE: NewMobileFormState = {
 
 const ORDER_STATUSES: OrderStatus[] = ['Confirmed', 'IMEI Logged', 'Shipped', 'Delivered'];
 const PHONE_CATEGORIES: PhoneCategory[] = ['Flagship', 'Camera Pro', 'Foldable', 'Compact', 'Gaming'];
+const DEMO_AUTH_TOKEN = '__demo_bypass__';
 
 /**
  * Compresses a user-selected raster image file into a safe base64 JPEG data URL (<= 900px)
@@ -192,6 +210,26 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [editModal, setEditModal] = useState<EditMobileFormState | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
 
+  const isDemoMode = authToken === DEMO_AUTH_TOKEN;
+
+  const loadDemoAdminState = useCallback(() => {
+    setOrders(getDemoOrders());
+    setVisitors(getDemoVisitors());
+    const demoAlerts = getDemoAlerts();
+    setAlerts(demoAlerts);
+    setUnreadAlerts(demoAlerts.filter((a) => !a.read).length);
+    const savedPhone = getDemoAdminPhone();
+    setAdminAlertPhone(savedPhone);
+    setAlertPhoneDraft((prev) => (prev === '' ? savedPhone : prev));
+  }, []);
+
+  const handleEnterDemoAdmin = () => {
+    setAuthError(null);
+    setAuthToken(DEMO_AUTH_TOKEN);
+    loadDemoAdminState();
+    onShowToast('DEMO ADMIN UNLOCKED (LOCAL MODE).');
+  };
+
   const authHeaders = useCallback(
     (tokenOverride?: string): Record<string, string> => {
       const tok = tokenOverride ?? authToken;
@@ -245,6 +283,16 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   // Live 5s polling for new visitor login alerts while Admin Portal is unlocked
   useEffect(() => {
     if (!open || !authToken) return;
+    if (isDemoMode) {
+      const id = window.setInterval(() => {
+        setVisitors(getDemoVisitors());
+        setOrders(getDemoOrders());
+        const demoAlerts = getDemoAlerts();
+        setAlerts(demoAlerts);
+        setUnreadAlerts(demoAlerts.filter((a) => !a.read).length);
+      }, 5000);
+      return () => window.clearInterval(id);
+    }
     const id = window.setInterval(async () => {
       try {
         const headers = authHeaders();
@@ -273,11 +321,17 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       }
     }, 5000);
     return () => window.clearInterval(id);
-  }, [open, authToken, authHeaders, onShowToast]);
+  }, [open, authToken, isDemoMode, authHeaders, onShowToast]);
 
   // Check server auth status whenever portal opens
   useEffect(() => {
     if (!open) return;
+    if (isDemoMode) {
+      setAuthError(null);
+      setAuthLoading(false);
+      loadDemoAdminState();
+      return;
+    }
     let active = true;
     setAuthError(null);
     setAuthLoading(true);
@@ -355,7 +409,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleSignOut = async () => {
-    if (authToken) {
+    if (authToken && !isDemoMode) {
       await fetch('/api/admin/logout', {
         method: 'POST',
         headers: authHeaders(),
@@ -428,6 +482,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         galleryImages: validPhotos,
       };
 
+      if (isDemoMode) {
+        const result = addMobileToBrands(brands, payload);
+        onCatalogSync(result.brands, new Date().toISOString());
+        setNewForm((prev) => ({ ...prev, name: '' }));
+        onShowToast(`${payload.name.toUpperCase()} PUBLISHED (DEMO MODE).`);
+        return;
+      }
+
       const res = await fetch('/api/admin/mobiles', {
         method: 'POST',
         headers: authHeaders(),
@@ -473,6 +535,20 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       secondHandPrice: Math.min(Math.max(99, Math.round(first)), Math.max(49, Math.round(second))),
       inStockCount: Math.max(0, Math.round(stock)),
     };
+
+    if (isDemoMode) {
+      const nextBrands = updateMobileFull(brands, model.id, patch);
+      onCatalogSync(nextBrands, new Date().toISOString());
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[model.id];
+        return next;
+      });
+      setSavedModelId(model.id);
+      window.setTimeout(() => setSavedModelId((c) => (c === model.id ? null : c)), 1400);
+      onShowToast(`${model.shortName.toUpperCase()} PRICING & STOCK UPDATED.`);
+      return;
+    }
 
     const res = await fetch(`/api/admin/mobiles/${encodeURIComponent(model.id)}`, {
       method: 'PATCH',
@@ -573,6 +649,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         galleryImages: validPhotos,
       };
 
+      if (isDemoMode) {
+        const nextBrands = updateMobileFull(brands, editModal.modelId, patch);
+        onCatalogSync(nextBrands, new Date().toISOString());
+        setEditModal(null);
+        onShowToast(`${patch.name?.toUpperCase()} DETAILS & PHOTOS SAVED.`);
+        return;
+      }
+
       const res = await fetch(`/api/admin/mobiles/${encodeURIComponent(editModal.modelId)}`, {
         method: 'PATCH',
         headers: authHeaders(),
@@ -598,6 +682,17 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleRemoveMobile = async (brandId: BrandId, modelId: string, modelName: string) => {
+    if (isDemoMode) {
+      const result = removeMobileFromBrands(brands, brandId, modelId);
+      if (!result.removed) {
+        onShowToast(result.reason ?? 'COULD NOT REMOVE MOBILE.');
+        return;
+      }
+      onCatalogSync(result.brands, new Date().toISOString());
+      onShowToast(`${modelName.toUpperCase()} REMOVED FROM STORE.`);
+      return;
+    }
+
     const res = await fetch(
       `/api/admin/mobiles/${encodeURIComponent(brandId)}/${encodeURIComponent(modelId)}`,
       {
@@ -619,6 +714,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleUpdateOrderStatus = async (orderNumber: string, status: OrderStatus) => {
+    if (isDemoMode) {
+      const next = updateOrderStatus(orders, orderNumber, status);
+      saveDemoOrders(next);
+      setOrders(next);
+      onShowToast(`${orderNumber} UPDATED TO ${status.toUpperCase()}.`);
+      return;
+    }
+
     const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderNumber)}`, {
       method: 'PATCH',
       headers: authHeaders(),
@@ -636,6 +739,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleDeleteOrder = async (orderNumber: string) => {
+    if (isDemoMode) {
+      const next = orders.filter((o) => o.orderNumber !== orderNumber);
+      saveDemoOrders(next);
+      setOrders(next);
+      onShowToast(`ORDER ${orderNumber} DELETED.`);
+      return;
+    }
+
     const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderNumber)}`, {
       method: 'DELETE',
       headers: authHeaders(),
@@ -652,6 +763,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleDeleteVisitor = async (id: string) => {
+    if (isDemoMode) {
+      const next = visitors.filter((v) => v.id !== id);
+      saveDemoVisitors(next);
+      setVisitors(next);
+      onShowToast('VISITOR CONTACT REMOVED.');
+      return;
+    }
+
     const res = await fetch(`/api/admin/visitors/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: authHeaders(),
@@ -669,6 +788,18 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
   const handleSaveAlertPhone = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemoMode) {
+      const phone = alertPhoneDraft.trim();
+      if (phone && phone.replace(/\D/g, '').length < 7) {
+        onShowToast('ENTER A VALID ADMIN MOBILE NUMBER.');
+        return;
+      }
+      saveDemoAdminPhone(phone);
+      setAdminAlertPhone(phone);
+      onShowToast(phone ? `LOGIN ALERTS SET TO ${phone}` : 'ADMIN ALERT NUMBER CLEARED.');
+      return;
+    }
+
     const res = await fetch('/api/admin/settings', {
       method: 'PATCH',
       headers: authHeaders(),
@@ -692,6 +823,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleMarkAlertsRead = async () => {
+    if (isDemoMode) {
+      const readAll = alerts.map((a) => ({ ...a, read: true }));
+      saveDemoAlerts(readAll);
+      setAlerts(readAll);
+      setUnreadAlerts(0);
+      return;
+    }
+
     const res = await fetch('/api/admin/alerts/read-all', {
       method: 'POST',
       headers: authHeaders(),
@@ -704,6 +843,17 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   };
 
   const handleResetDemo = async () => {
+    if (isDemoMode) {
+      const fresh = resetDemoData();
+      onCatalogSync(fresh.brands, new Date().toISOString());
+      setOrders(fresh.orders);
+      setVisitors(fresh.visitors);
+      setAlerts([]);
+      setUnreadAlerts(0);
+      onShowToast('CATALOG (45 MOBILES) & ORDERS RESTORED.');
+      return;
+    }
+
     const res = await fetch('/api/admin/reset', {
       method: 'POST',
       headers: authHeaders(),
@@ -865,6 +1015,19 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               <span>{needsSetup ? 'SAVE PASSWORD & UNLOCK ADMIN' : 'UNLOCK ADMIN PORTAL'}</span>
             </button>
           </form>
+
+          <div className="pt-3 border-t border-dashed border-black/20 space-y-2">
+            <button
+              type="button"
+              onClick={handleEnterDemoAdmin}
+              className="w-full min-h-[40px] px-4 rounded-[12px] bg-white border border-dashed border-black/50 text-[#111111] font-cap text-[10.5px] hover:bg-[#111111] hover:text-white hover:border-solid transition-colors"
+            >
+              BYPASS SERVER AUTH · ENTER DEMO ADMIN
+            </button>
+            <p className="text-[11px] text-[#625E58] text-center m-0">
+              For demo purpose only — opens Admin Console locally when backend auth is unreachable.
+            </p>
+          </div>
         </div>
       ) : (
         /* AUTHENTICATED PRIVATE ADMIN OPERATIONS CONSOLE */
